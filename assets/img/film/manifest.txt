@@ -41,3 +41,6 @@ assets/img/film/p40.webp
 assets/img/film/p41.webp
 assets/img/film/p42.webp
 assets/img/film/p43.webp
+assets/img/film/p44.webp
+assets/img/film/p45.webp
+assets/img/film/p46.webp
