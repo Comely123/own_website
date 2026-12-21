@@ -9,6 +9,7 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var index = 0;
   var locking = false;
+  var onIndexChange = null;
 
   function panelCount() {
     return panels.length;
@@ -47,6 +48,7 @@
       var g = parseInt(navBtns[b].getAttribute("data-go"), 10);
       navBtns[b].classList.toggle("is-on", g === index);
     }
+    if (onIndexChange) onIndexChange(index);
   }
 
   function buildPicker() {
@@ -367,14 +369,12 @@
           el.setAttribute("aria-label", book.title);
           var sp = document.createElement("div");
           sp.className = "tape__face tape__sp";
-          sp.style.backgroundImage = "url('" + book.cover + "')";
           var lab = document.createElement("span");
           lab.className = "tape__sp-label";
           lab.textContent = book.spine;
           sp.appendChild(lab);
           var cv = document.createElement("div");
           cv.className = "tape__face tape__cv";
-          cv.style.backgroundImage = "url('" + book.cover + "')";
           el.appendChild(sp);
           el.appendChild(cv);
           root.appendChild(el);
@@ -391,6 +391,26 @@
             });
           })(v, i);
         }
+      }
+    }
+
+    var coversLoaded = false;
+    var coversMode = "";
+
+    function loadCovers() {
+      if (!tapes.length) return;
+      var compact = isCompactLayout();
+      var mode = compact ? "compact" : "full";
+      if (coversLoaded && coversMode === mode) return;
+      coversLoaded = true;
+      coversMode = mode;
+      for (var t = 0; t < tapes.length; t++) {
+        var tape = tapes[t];
+        var cover = BOOKS[tape.i].cover;
+        if (compact) cover = cover.replace("/shelf/", "/shelf-sm/");
+        var bg = "url('" + cover + "')";
+        tape.sp.style.backgroundImage = bg;
+        tape.cv.style.backgroundImage = bg;
       }
     }
 
@@ -603,6 +623,10 @@
 
     measure();
     build();
+    onIndexChange = function (panelIndex) {
+      if (panelIndex >= 1) loadCovers();
+    };
+    if (index >= 1) loadCovers();
     // seed caption/detail without animation
     active = 0;
     if (cap) {
@@ -620,6 +644,7 @@
     window.addEventListener("resize", function () {
       measure();
       syncCompactChrome();
+      if (index >= 1) loadCovers();
       measureGlobalScale();
       fitDetail();
     });
