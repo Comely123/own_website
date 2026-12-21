@@ -692,7 +692,6 @@ a { color: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo-marquee__track,
   .anim-fade-in,
   .anim-rise-in,
   .anim-fade-up,
