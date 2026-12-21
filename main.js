@@ -399,6 +399,8 @@
 
     function loadCovers() {
       if (!tapes.length) return;
+      var workPanel = document.getElementById("p-work");
+      if (workPanel) workPanel.classList.add("is-ready");
       var compact = isCompactLayout();
       var mode = compact ? "compact" : "full";
       if (coversLoaded && coversMode === mode) return;
