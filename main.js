@@ -14,11 +14,17 @@
     return panels.length;
   }
 
+  function panelLeft(i) {
+    // offsetLeft is measured from the page origin, which can include the
+    // horizontal safe-area inset on notched phones. Normalize to the strip.
+    return panels[i].offsetLeft - panels[0].offsetLeft;
+  }
+
   function goTo(i, smooth) {
     if (i < 0) i = 0;
     if (i > panelCount() - 1) i = panelCount() - 1;
     index = i;
-    var left = panels[i].offsetLeft;
+    var left = panelLeft(i);
     viewport.scrollTo({ left: left, behavior: smooth === false || reduce ? "auto" : "smooth" });
     syncUI();
   }
@@ -66,7 +72,7 @@
     var best = 0;
     var bestDist = Infinity;
     for (var i = 0; i < panels.length; i++) {
-      var d = Math.abs(panels[i].offsetLeft - x);
+      var d = Math.abs(panelLeft(i) - x);
       if (d < bestDist) {
         bestDist = d;
         best = i;
@@ -132,6 +138,41 @@
       if (!isNaN(g)) goTo(g);
     });
   }
+
+  // Touch swipe between pages. Touch-action on the inner scrollers keeps
+  // vertical reading natural, so detect the horizontal gesture explicitly.
+  (function () {
+    var startX = 0, startY = 0, startIndex = 0, startLeft = 0, tracking = false;
+    viewport.addEventListener("touchstart", function (ev) {
+      if (ev.touches.length !== 1) { tracking = false; return; }
+      // The Work shelf owns horizontal drags on touch-capable tablets/desktops.
+      if (ev.target && ev.target.closest && ev.target.closest(".shelf-stage")) {
+        tracking = false;
+        return;
+      }
+      var touch = ev.touches[0];
+      startX = touch.clientX;
+      startY = touch.clientY;
+      startIndex = index;
+      startLeft = viewport.scrollLeft;
+      tracking = true;
+    }, { passive: true });
+    viewport.addEventListener("touchend", function (ev) {
+      if (!tracking) return;
+      tracking = false;
+      var touch = ev.changedTouches && ev.changedTouches[0];
+      if (!touch) return;
+      var dx = touch.clientX - startX;
+      var dy = touch.clientY - startY;
+      if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      // A native horizontal scroll has already handled this gesture.
+      if (Math.abs(viewport.scrollLeft - startLeft) > viewport.clientWidth * 0.2) return;
+      var target = startIndex + (dx < 0 ? 1 : -1);
+      if (target < 0 || target > panelCount() - 1) return;
+      goTo(target);
+    }, { passive: true });
+    viewport.addEventListener("touchcancel", function () { tracking = false; }, { passive: true });
+  })();
 
   buildPicker();
   // Always open Home on load/refresh, regardless of any stale URL hash.
